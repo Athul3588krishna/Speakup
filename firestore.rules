@@ -1,0 +1,465 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidIntList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is int);
+    }
+
+    function isValidProficiency(level) {
+      return level is string && level in ['BEGINNER', 'ELEMENTARY', 'INTERMEDIATE', 'UPPER_INTERMEDIATE', 'ADVANCED'];
+    }
+
+    function isValidCorrectionMode(mode) {
+      return mode is string && mode in ['INSTANT', 'AFTER_SENTENCE', 'CONVERSATION_REVIEW'];
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 120)) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             isValidProficiency(data.proficiencyLevel) &&
+             data.explanationLanguage is string && data.explanationLanguage in ['ENGLISH', 'MALAYALAM'] &&
+             (!('learningGoal' in data) || data.learningGoal == null || (data.learningGoal is string && data.learningGoal.size() <= 120)) &&
+             (!('targetJobRole' in data) || data.targetJobRole == null || (data.targetJobRole is string && data.targetJobRole.size() <= 100)) &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 180 &&
+             isValidCorrectionMode(data.correctionMode) &&
+             data.onboardingCompleted is bool &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.lastActiveDate is string && data.lastActiveDate.size() <= 20 &&
+             isValidStringList(data.completedLessonIds, 100) &&
+             isValidStringList(data.completedChallengeKeys, 365) &&
+             isValidStringList(data.unlockedAchievements, 30) &&
+             data.speakingMinutes is int && data.speakingMinutes >= 0 && data.speakingMinutes <= 1000000 &&
+             data.grammarChecksCount is int && data.grammarChecksCount >= 0 && data.grammarChecksCount <= 1000000 &&
+             data.grammarAccurateCount is int && data.grammarAccurateCount >= 0 && data.grammarAccurateCount <= 1000000 &&
+             isValidIntList(data.weeklyXp, 7) &&
+             data.dailyReminderEnabled is bool &&
+             data.streakReminderEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             isValidProficiency(data.proficiencyLevel) &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.weeklyXpTotal is int && data.weeklyXpTotal >= 0 && data.weeklyXpTotal <= 1000000 &&
+             data.publicVisible is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedVocab(data) {
+      return data.word is string && data.word.size() >= 1 && data.word.size() <= 60 &&
+             data.meaning is string && data.meaning.size() >= 1 && data.meaning.size() <= 300 &&
+             data.malayalamMeaning is string && data.malayalamMeaning.size() <= 300 &&
+             data.exampleSentence is string && data.exampleSentence.size() <= 300 &&
+             isValidStringList(data.synonyms, 10) &&
+             isValidStringList(data.antonyms, 10) &&
+             data.favorite is bool &&
+             data.masteryLevel is int && data.masteryLevel >= 0 && data.masteryLevel <= 5 &&
+             data.nextReviewDate is string && data.nextReviewDate.size() <= 20 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.scenario is string && data.scenario.size() >= 1 && data.scenario.size() <= 80 &&
+             data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 40 &&
+             isValidProficiency(data.proficiency) &&
+             isValidCorrectionMode(data.correctionMode) &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000 &&
+             data.mistakeCount is int && data.mistakeCount >= 0 && data.mistakeCount <= 5000 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 250 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data) {
+      return data.sender is string && data.sender in ['user', 'ai'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             data.hasMistake is bool &&
+             (!('correctedSentence' in data) || data.correctedSentence == null || (data.correctedSentence is string && data.correctedSentence.size() <= 1000)) &&
+             (!('explanationEn' in data) || data.explanationEn == null || (data.explanationEn is string && data.explanationEn.size() <= 1500)) &&
+             (!('explanationMl' in data) || data.explanationMl == null || (data.explanationMl is string && data.explanationMl.size() <= 1500)) &&
+             (!('betterSentence' in data) || data.betterSentence == null || (data.betterSentence is string && data.betterSentence.size() <= 1000)) &&
+             (!('mistakeCategory' in data) || data.mistakeCategory == null || (data.mistakeCategory is string && data.mistakeCategory.size() <= 80)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidGrammarMistake(data) {
+      return data.originalSentence is string && data.originalSentence.size() >= 1 && data.originalSentence.size() <= 500 &&
+             data.correctedSentence is string && data.correctedSentence.size() >= 1 && data.correctedSentence.size() <= 500 &&
+             data.explanationEn is string && data.explanationEn.size() <= 1000 &&
+             data.explanationMl is string && data.explanationMl.size() <= 1000 &&
+             data.betterSentence is string && data.betterSentence.size() <= 500 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.practiced is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInterviewReport(data) {
+      return data.jobRole is string && data.jobRole.size() >= 1 && data.jobRole.size() <= 100 &&
+             data.experienceLevel is string && data.experienceLevel.size() >= 1 && data.experienceLevel.size() <= 40 &&
+             data.interviewType is string && data.interviewType.size() >= 1 && data.interviewType.size() <= 40 &&
+             data.difficulty is string && data.difficulty.size() >= 1 && data.difficulty.size() <= 30 &&
+             data.targetCompany is string && data.targetCompany.size() <= 100 &&
+             data.status is string && data.status in ['in_progress', 'completed'] &&
+             data.technicalScore is int && data.technicalScore >= 0 && data.technicalScore <= 100 &&
+             data.communicationScore is int && data.communicationScore >= 0 && data.communicationScore <= 100 &&
+             data.grammarScore is int && data.grammarScore >= 0 && data.grammarScore <= 100 &&
+             data.overallSummary is string && data.overallSummary.size() <= 2500 &&
+             isValidStringList(data.strengths, 15) &&
+             isValidStringList(data.improvements, 15) &&
+             isValidStringList(data.recommendedTopics, 15) &&
+             data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 30 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidResumeAnalysis(data) {
+      return data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 150 &&
+             data.summary is string && data.summary.size() <= 2000 &&
+             isValidStringList(data.skills, 30) &&
+             isValidStringList(data.projects, 15) &&
+             data.education is string && data.education.size() <= 500 &&
+             data.experience is string && data.experience.size() <= 1000 &&
+             isValidStringList(data.tailoredQuestions, 20) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPrepPlan(data) {
+      return data.planType is string && data.planType in ['role', 'job_description'] &&
+             data.jobRole is string && data.jobRole.size() >= 1 && data.jobRole.size() <= 100 &&
+             data.companyName is string && data.companyName.size() <= 100 &&
+             data.experienceLevel is string && data.experienceLevel.size() <= 40 &&
+             data.difficulty is string && data.difficulty.size() <= 30 &&
+             isValidStringList(data.requiredSkills, 25) &&
+             isValidStringList(data.skillGaps, 20) &&
+             isValidStringList(data.topics, 25) &&
+             isValidStringList(data.completedTopics, 25) &&
+             data.roadmapSummary is string && data.roadmapSummary.size() <= 3000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // ---- 1. Private User Profile & Subcollections ----
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'proficiencyLevel', 'explanationLanguage',
+                         'dailyGoalMinutes', 'correctionMode', 'onboardingCompleted',
+                         'xp', 'streakDays', 'lastActiveDate', 'completedLessonIds',
+                         'completedChallengeKeys', 'unlockedAchievements',
+                         'speakingMinutes', 'grammarChecksCount', 'grammarAccurateCount',
+                         'weeklyXp', 'dailyReminderEnabled', 'streakReminderEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'photoUrl', 'proficiencyLevel',
+                         'explanationLanguage', 'learningGoal', 'targetJobRole',
+                         'dailyGoalMinutes', 'correctionMode', 'onboardingCompleted',
+                         'xp', 'streakDays', 'lastActiveDate', 'completedLessonIds',
+                         'completedChallengeKeys', 'unlockedAchievements',
+                         'speakingMinutes', 'grammarChecksCount', 'grammarAccurateCount',
+                         'weeklyXp', 'dailyReminderEnabled', 'streakReminderEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Profile / Onboarding / Settings update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'email', 'photoUrl', 'proficiencyLevel',
+                           'explanationLanguage', 'learningGoal', 'targetJobRole',
+                           'dailyGoalMinutes', 'correctionMode', 'onboardingCompleted',
+                           'dailyReminderEnabled', 'streakReminderEnabled', 'updatedAt'
+                         ]) ||
+                         // Action 2: Gamification / Learning progress update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'xp', 'streakDays', 'lastActiveDate', 'completedLessonIds',
+                           'completedChallengeKeys', 'unlockedAchievements',
+                           'speakingMinutes', 'grammarChecksCount', 'grammarAccurateCount',
+                           'weeklyXp', 'proficiencyLevel', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 1a. Vocabulary Subcollection
+      match /vocab/{wordId} {
+        allow get: if isOwner(userId) && isValidId(wordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(wordId) &&
+                         incoming().keys().hasAll([
+                           'word', 'meaning', 'malayalamMeaning', 'exampleSentence',
+                           'synonyms', 'antonyms', 'favorite', 'masteryLevel',
+                           'nextReviewDate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'word', 'meaning', 'malayalamMeaning', 'exampleSentence',
+                           'synonyms', 'antonyms', 'favorite', 'masteryLevel',
+                           'nextReviewDate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSavedVocab(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(wordId) &&
+                         isValidSavedVocab(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'favorite', 'masteryLevel', 'nextReviewDate', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(wordId);
+      }
+
+      // 1b. Speaking Conversations Subcollection
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll([
+                           'title', 'scenario', 'mode', 'proficiency', 'correctionMode',
+                           'messageCount', 'mistakeCount', 'lastMessagePreview',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'title', 'scenario', 'mode', 'proficiency', 'correctionMode',
+                           'messageCount', 'mistakeCount', 'lastMessagePreview',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidConversation(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'correctionMode', 'messageCount', 'mistakeCount',
+                           'lastMessagePreview', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        // 1b-i. Messages inside Conversation
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(conversationId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll(['sender', 'text', 'hasMistake', 'createdAt']) &&
+                           incoming().keys().hasOnly([
+                             'sender', 'text', 'hasMistake', 'correctedSentence',
+                             'explanationEn', 'explanationMl', 'betterSentence',
+                             'mistakeCategory', 'createdAt'
+                           ]) &&
+                           isValidMessage(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      // 1c. Recurring Grammar Mistakes Subcollection
+      match /grammar_mistakes/{mistakeId} {
+        allow get: if isOwner(userId) && isValidId(mistakeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(mistakeId) &&
+                         incoming().keys().hasAll([
+                           'originalSentence', 'correctedSentence', 'explanationEn',
+                           'explanationMl', 'betterSentence', 'category', 'practiced',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'originalSentence', 'correctedSentence', 'explanationEn',
+                           'explanationMl', 'betterSentence', 'category', 'practiced',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidGrammarMistake(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(mistakeId) &&
+                         isValidGrammarMistake(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['practiced', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(mistakeId);
+      }
+
+      // 1d. Interview Reports Subcollection (Terminal State Locking on 'completed')
+      match /interviews/{interviewId} {
+        allow get: if isOwner(userId) && isValidId(interviewId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(interviewId) &&
+                         incoming().keys().hasAll([
+                           'jobRole', 'experienceLevel', 'interviewType', 'difficulty',
+                           'targetCompany', 'status', 'technicalScore', 'communicationScore',
+                           'grammarScore', 'overallSummary', 'strengths', 'improvements',
+                           'recommendedTopics', 'questionCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'jobRole', 'experienceLevel', 'interviewType', 'difficulty',
+                           'targetCompany', 'status', 'technicalScore', 'communicationScore',
+                           'grammarScore', 'overallSummary', 'strengths', 'improvements',
+                           'recommendedTopics', 'questionCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInterviewReport(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(interviewId) &&
+                         isValidInterviewReport(incoming()) &&
+                         existing().status != 'completed' &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'technicalScore', 'communicationScore', 'grammarScore',
+                           'overallSummary', 'strengths', 'improvements', 'recommendedTopics',
+                           'questionCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(interviewId);
+      }
+
+      // 1e. Private Resume Analyses Subcollection
+      match /resumes/{resumeId} {
+        allow get: if isOwner(userId) && isValidId(resumeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(resumeId) &&
+                         incoming().keys().hasAll([
+                           'fileName', 'summary', 'skills', 'projects',
+                           'education', 'experience', 'tailoredQuestions', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'fileName', 'summary', 'skills', 'projects',
+                           'education', 'experience', 'tailoredQuestions', 'createdAt'
+                         ]) &&
+                         isValidResumeAnalysis(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(resumeId);
+      }
+
+      // 1f. Role & JD Preparation Plans Subcollection
+      match /prep_plans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll([
+                           'planType', 'jobRole', 'companyName', 'experienceLevel',
+                           'difficulty', 'requiredSkills', 'skillGaps', 'topics',
+                           'completedTopics', 'roadmapSummary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'planType', 'jobRole', 'companyName', 'experienceLevel',
+                           'difficulty', 'requiredSkills', 'skillGaps', 'topics',
+                           'completedTopics', 'roadmapSummary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPrepPlan(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidPrepPlan(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completedTopics', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+    }
+
+    // ---- 2. Public PII-Free Leaderboard Split Collection ----
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (resource.data.publicVisible == true || request.auth.uid == userId);
+      allow list: if isSignedIn() && resource.data.publicVisible == true;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'proficiencyLevel', 'xp',
+                         'streakDays', 'weeklyXpTotal', 'publicVisible', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'proficiencyLevel', 'xp',
+                         'streakDays', 'weeklyXpTotal', 'publicVisible', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'proficiencyLevel', 'xp', 'streakDays',
+                         'weeklyXpTotal', 'publicVisible', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

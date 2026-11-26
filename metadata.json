@@ -1,0 +1,6 @@
+{
+  "name": "SpeakUp",
+  "description": "AI-powered English communication learning, instant grammar correction with Malayalam explanations, and role-based career interview preparation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

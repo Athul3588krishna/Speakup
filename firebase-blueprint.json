@@ -1,0 +1,251 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user learning profile, preferences, XP, streaks, achievements, and weekly progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "fullName": { "type": "string", "description": "Display name chosen by the user." },
+        "email": { "type": "string", "description": "Private email address (PII)." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "proficiencyLevel": {
+          "type": "string",
+          "enum": ["BEGINNER", "ELEMENTARY", "INTERMEDIATE", "UPPER_INTERMEDIATE", "ADVANCED"]
+        },
+        "explanationLanguage": { "type": "string", "enum": ["ENGLISH", "MALAYALAM"] },
+        "learningGoal": { "type": "string", "description": "Selected learning objective." },
+        "targetJobRole": { "type": "string", "description": "Target interview job role." },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily practice goal in minutes." },
+        "correctionMode": {
+          "type": "string",
+          "enum": ["INSTANT", "AFTER_SENTENCE", "CONVERSATION_REVIEW"]
+        },
+        "onboardingCompleted": { "type": "boolean" },
+        "xp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "lastActiveDate": { "type": "string", "description": "ISO date YYYY-MM-DD of last activity." },
+        "completedLessonIds": { "type": "array", "description": "IDs of completed lessons." },
+        "completedChallengeKeys": { "type": "array", "description": "Date-keyed challenge completions preventing duplicate XP." },
+        "unlockedAchievements": { "type": "array", "description": "Unlocked achievement badge IDs." },
+        "speakingMinutes": { "type": "integer" },
+        "grammarChecksCount": { "type": "integer" },
+        "grammarAccurateCount": { "type": "integer" },
+        "weeklyXp": { "type": "array", "description": "7-day XP activity counts." },
+        "dailyReminderEnabled": { "type": "boolean" },
+        "streakReminderEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "proficiencyLevel",
+        "explanationLanguage",
+        "dailyGoalMinutes",
+        "correctionMode",
+        "onboardingCompleted",
+        "xp",
+        "streakDays",
+        "lastActiveDate",
+        "completedLessonIds",
+        "completedChallengeKeys",
+        "unlockedAchievements",
+        "speakingMinutes",
+        "grammarChecksCount",
+        "grammarAccurateCount",
+        "weeklyXp",
+        "dailyReminderEnabled",
+        "streakReminderEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "PII-free public leaderboard entry for daily and weekly XP rankings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "proficiencyLevel": { "type": "string" },
+        "xp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "weeklyXpTotal": { "type": "integer" },
+        "publicVisible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "proficiencyLevel", "xp", "streakDays", "weeklyXpTotal", "publicVisible", "createdAt", "updatedAt"]
+    },
+    "SavedVocabItem": {
+      "title": "SavedVocabItem",
+      "description": "User vocabulary word with Malayalam meaning and spaced repetition state.",
+      "type": "object",
+      "properties": {
+        "word": { "type": "string" },
+        "meaning": { "type": "string" },
+        "malayalamMeaning": { "type": "string" },
+        "exampleSentence": { "type": "string" },
+        "synonyms": { "type": "array" },
+        "antonyms": { "type": "array" },
+        "favorite": { "type": "boolean" },
+        "masteryLevel": { "type": "integer" },
+        "nextReviewDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["word", "meaning", "malayalamMeaning", "exampleSentence", "synonyms", "antonyms", "favorite", "masteryLevel", "nextReviewDate", "createdAt", "updatedAt"]
+    },
+    "SpeakingConversation": {
+      "title": "SpeakingConversation",
+      "description": "AI speaking practice conversation session metadata.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "scenario": { "type": "string" },
+        "mode": { "type": "string" },
+        "proficiency": { "type": "string" },
+        "correctionMode": { "type": "string" },
+        "messageCount": { "type": "integer" },
+        "mistakeCount": { "type": "integer" },
+        "lastMessagePreview": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "scenario", "mode", "proficiency", "correctionMode", "messageCount", "mistakeCount", "lastMessagePreview", "createdAt", "updatedAt"]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Individual turn in a speaking conversation with optional instant grammar correction.",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string", "enum": ["user", "ai"] },
+        "text": { "type": "string" },
+        "hasMistake": { "type": "boolean" },
+        "correctedSentence": { "type": "string" },
+        "explanationEn": { "type": "string" },
+        "explanationMl": { "type": "string" },
+        "betterSentence": { "type": "string" },
+        "mistakeCategory": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sender", "text", "hasMistake", "createdAt"]
+    },
+    "GrammarMistakeRecord": {
+      "title": "GrammarMistakeRecord",
+      "description": "Tracked recurring grammar mistake for targeted revision.",
+      "type": "object",
+      "properties": {
+        "originalSentence": { "type": "string" },
+        "correctedSentence": { "type": "string" },
+        "explanationEn": { "type": "string" },
+        "explanationMl": { "type": "string" },
+        "betterSentence": { "type": "string" },
+        "category": { "type": "string" },
+        "practiced": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["originalSentence", "correctedSentence", "explanationEn", "explanationMl", "betterSentence", "category", "practiced", "createdAt", "updatedAt"]
+    },
+    "InterviewReportRecord": {
+      "title": "InterviewReportRecord",
+      "description": "AI mock interview session and educational performance report.",
+      "type": "object",
+      "properties": {
+        "jobRole": { "type": "string" },
+        "experienceLevel": { "type": "string" },
+        "interviewType": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "targetCompany": { "type": "string" },
+        "status": { "type": "string", "enum": ["in_progress", "completed"] },
+        "technicalScore": { "type": "integer" },
+        "communicationScore": { "type": "integer" },
+        "grammarScore": { "type": "integer" },
+        "overallSummary": { "type": "string" },
+        "strengths": { "type": "array" },
+        "improvements": { "type": "array" },
+        "recommendedTopics": { "type": "array" },
+        "questionCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jobRole", "experienceLevel", "interviewType", "difficulty", "targetCompany", "status", "technicalScore", "communicationScore", "grammarScore", "overallSummary", "strengths", "improvements", "recommendedTopics", "questionCount", "createdAt", "updatedAt"]
+    },
+    "SavedResumeAnalysis": {
+      "title": "SavedResumeAnalysis",
+      "description": "Private resume analysis and tailored interview questions.",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string" },
+        "summary": { "type": "string" },
+        "skills": { "type": "array" },
+        "projects": { "type": "array" },
+        "education": { "type": "string" },
+        "experience": { "type": "string" },
+        "tailoredQuestions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileName", "summary", "skills", "projects", "education", "experience", "tailoredQuestions", "createdAt"]
+    },
+    "SavedPrepPlan": {
+      "title": "SavedPrepPlan",
+      "description": "Role-specific or Job Description-based interview preparation roadmap.",
+      "type": "object",
+      "properties": {
+        "planType": { "type": "string", "enum": ["role", "job_description"] },
+        "jobRole": { "type": "string" },
+        "companyName": { "type": "string" },
+        "experienceLevel": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "requiredSkills": { "type": "array" },
+        "skillGaps": { "type": "array" },
+        "topics": { "type": "array" },
+        "completedTopics": { "type": "array" },
+        "roadmapSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["planType", "jobRole", "companyName", "experienceLevel", "difficulty", "requiredSkills", "skillGaps", "topics", "completedTopics", "roadmapSummary", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private per-user profile, learning stats, XP, streaks, and settings."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public PII-free leaderboard entries."
+    },
+    "/users/{userId}/vocab/{wordId}": {
+      "schema": { "$ref": "#/entities/SavedVocabItem" },
+      "description": "User's saved vocabulary words and spaced-repetition mastery."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/SpeakingConversation" },
+      "description": "User's AI speaking practice conversation threads."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Individual messages and grammar correction feedback inside a conversation."
+    },
+    "/users/{userId}/grammar_mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/GrammarMistakeRecord" },
+      "description": "Tracked recurring grammar mistakes for review and repeat practice."
+    },
+    "/users/{userId}/interviews/{interviewId}": {
+      "schema": { "$ref": "#/entities/InterviewReportRecord" },
+      "description": "Completed and active AI mock interview sessions and reports."
+    },
+    "/users/{userId}/resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/SavedResumeAnalysis" },
+      "description": "Private resume analysis results and personalized interview questions."
+    },
+    "/users/{userId}/prep_plans/{planId}": {
+      "schema": { "$ref": "#/entities/SavedPrepPlan" },
+      "description": "Role-based and job description-based preparation plans."
+    }
+  }
+}
